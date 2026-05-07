@@ -93,7 +93,7 @@ export async function fetchMuzeOtp(
         }
 
         if (latestOtp) {
-          console.log(`✅ OTP found: ${latestOtp}`);
+          console.log(`OTP found: ${latestOtp}`);
           return latestOtp;
         }
       } finally {
@@ -102,12 +102,12 @@ export async function fetchMuzeOtp(
 
       await client.logout();
     } catch (err: any) {
-      console.log(`⚠️  IMAP error: ${err.message}`);
+      console.log(`IMAP error: ${err.message}`);
     }
 
     // Wait before polling again
     console.log(
-      `⏳ No OTP yet, retrying in ${pollIntervalMs / 1000}s... (${Math.round((Date.now() - startTime) / 1000)}s elapsed)`
+      `No OTP yet, retrying in ${pollIntervalMs / 1000}s... (${Math.round((Date.now() - startTime) / 1000)}s elapsed)`
     );
     await new Promise((r) => setTimeout(r, pollIntervalMs));
   }

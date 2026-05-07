@@ -16,9 +16,9 @@ export default defineConfig({
 
   use: {
     ...devices["Desktop Chrome"],
-    trace: "on",
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    video: "on",
+    video: "retain-on-failure",
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
   },

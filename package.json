@@ -1,18 +1,26 @@
 {
   "name": "muze-beta-automation",
-  "version": "1.0.0",
-  "description": "Playwright automation tests for Muze.so beta – Login, Messaging, and Canvas flows",
+  "version": "2.0.0",
+  "description": "Playwright automation tests for Muze.so — Login, Messaging, Canvas, and future flows",
   "scripts": {
     "test": "npx playwright test",
     "test:headed": "npx playwright test --headed",
-    "report": "npx playwright show-report"
+    "test:auth": "npx playwright test --grep @auth",
+    "test:messaging": "npx playwright test --grep @messaging",
+    "test:canvas": "npx playwright test --grep @canvas",
+    "test:smoke": "npx playwright test --grep @smoke",
+    "test:regression": "npx playwright test --grep @regression",
+    "report": "npx playwright show-report",
+    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
+    "format": "prettier --write 'src/**/*.ts' 'tests/**/*.ts'"
   },
   "keywords": [
     "playwright",
     "automation",
     "muze",
     "testing",
-    "qa"
+    "qa",
+    "e2e"
   ],
   "author": "",
   "license": "ISC",

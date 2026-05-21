@@ -39,10 +39,8 @@ export async function fetchMuzeOtp(
       const lock = await client.getMailboxLock("INBOX");
 
       try {
-        // Search for recent Muze emails (last 2 minutes)
         const messages = client.fetch(
           {
-            // Search for emails from Muze received recently
             or: [
               { from: "muze" },
               { from: "noreply@muze.so" },
@@ -74,7 +72,6 @@ export async function fetchMuzeOtp(
           if (msgDate > latestDate) {
             const body = msg.source?.toString() ?? "";
 
-            // Look for 6-digit code patterns
             const patterns = [
               /(?:verification|code|otp|passcode)[^\d]*(\d{6})/i,
               /(\d{6})[^\d]*(?:verification|code|otp|passcode)/i,
@@ -105,7 +102,6 @@ export async function fetchMuzeOtp(
       console.log(`IMAP error: ${err.message}`);
     }
 
-    // Wait before polling again
     console.log(
       `No OTP yet, retrying in ${pollIntervalMs / 1000}s... (${Math.round((Date.now() - startTime) / 1000)}s elapsed)`
     );

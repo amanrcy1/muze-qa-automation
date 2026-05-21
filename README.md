@@ -1,98 +1,105 @@
-# Muze.so Beta — Playwright E2E Automation
+# Muze.so – Playwright Automation Suite
 
-Fully automated end-to-end test for [Muze.so](https://muze.so) covering **Login → Messaging → Canvas** in a single browser flow.
-
-**Highlight:** OTP-based login is fully automated — fetches the verification code from Gmail via IMAP. Zero manual steps.
-
----
-
-## Quick Start
-
-```bash
-npm install
-npx playwright install chromium
-cp .env.example .env   # fill in your credentials
-npm run test:headed     # runs all 7 tests with visible browser
-```
-
----
-
-## Test Flow (Single Browser, Sequential)
-
-| Step | Test | Assertion |
-|------|------|-----------|
-| 1 | Sign-in modal renders | Email input + Google option visible |
-| 2 | Invalid email rejected | OTP fields do NOT appear |
-| 3 | Full login (email → OTP) | OTP auto-fetched from Gmail, SIGN IN button disappears |
-| 4 | Navigate to profile → Message | Message button clicked (Follow first if needed) |
-| 5 | Enter encryption PIN | Secure chat unlocked |
-| 6 | Send text message | Sent message appears in chat |
-| 7 | [BONUS] Canvas interaction | Zoom gesture on chat canvas, draw tool detection |
-
-All steps run in **one browser instance** — no restarts, no session files.
-
----
-
-## How OTP Automation Works
-
-```
-Email submitted → OTP email arrives → Gmail IMAP fetches it → digits typed → logged in
-```
-
-`tests/helpers/otp-reader.ts` connects to Gmail IMAP, polls for the latest Muze verification email (up to 60s), extracts the 6-digit code via regex, and returns it.
-
-**Setup:** [Enable 2-Step Verification](https://myaccount.google.com/security) → [Generate App Password](https://myaccount.google.com/apppasswords) → add to `.env`
-
----
+End-to-end test automation for [Muze.so](https://muze.so) covering authentication, messaging, and canvas interactions.
 
 ## Project Structure
 
 ```
-tests/
-├── muze-e2e.spec.ts         # All 7 test steps in one file
-└── helpers/
-    └── otp-reader.ts        # Gmail IMAP OTP fetcher
-playwright.config.ts         # Playwright config
-.env.example                 # Environment template
+├── src/                        # Shared source code (not tests)
+│   ├── config/                 # Environment, selectors, constants
+│   │   ├── env.ts              # Centralized env variable access
+│   │   ├── selectors.ts        # All UI selectors in one place
+│   │   └── index.ts
+│   ├── data/                   # Test data factories and constants
+│   │   ├── test-data.ts
+│   │   └── index.ts
+│   ├── fixtures/               # Playwright custom fixtures
+│   │   ├── test.fixture.ts     # Page object injection
+│   │   └── index.ts
+│   ├── helpers/                # Utilities (IMAP OTP reader, etc.)
+│   │   ├── otp-reader.ts
+│   │   └── index.ts
+│   └── pages/                  # Page Object Model
+│       ├── base.page.ts        # Shared navigation/assertions
+│       ├── auth.page.ts        # Sign-in, OTP, login
+│       ├── profile.page.ts     # User profiles, follow
+│       ├── chat.page.ts        # Messaging, encryption, canvas
+│       └── index.ts
+├── tests/                      # Test specs (organized by feature)
+│   ├── auth/
+│   │   └── login.spec.ts
+│   ├── messaging/
+│   │   └── send-message.spec.ts
+│   ├── canvas/
+│   │   └── canvas-interactions.spec.ts
+│   └── auth.setup.ts           # Login setup (runs once, saves state)
+├── playwright.config.ts
+├── tsconfig.json
+└── .env.example
 ```
 
----
+## Quick Start
+
+```bash
+# Install dependencies
+npm install
+
+# Copy env template and fill in your credentials
+cp .env.example .env
+
+# Run all tests
+npm test
+
+# Run headed (see the browser)
+npm run test:headed
+
+# Run by tag
+npm run test:auth
+npm run test:messaging
+npm run test:canvas
+npm run test:smoke
+```
+
+## Architecture Decisions
+
+| Pattern | Why |
+|---------|-----|
+| **Page Object Model** | UI changes only need updates in `src/pages/`, not in every spec |
+| **Custom Fixtures** | Page objects injected automatically — no boilerplate in tests |
+| **Centralized Selectors** | When Muze ships a new UI, update `src/config/selectors.ts` once |
+| **Auth Setup Project** | Login runs once, state is reused across all specs |
+| **Tag-based Execution** | Run `@smoke` in CI, `@regression` nightly, `@canvas` when needed |
+| **Feature Folders** | New features = new folder under `tests/`. Self-contained and obvious |
+| **Env Config Module** | Single `env` import with validation, no `process.env` scattered everywhere |
+
+## Adding a New Feature
+
+1. **Create a page object** in `src/pages/` (extend `BasePage`)
+2. **Export it** from `src/pages/index.ts`
+3. **Add a fixture** in `src/fixtures/test.fixture.ts`
+4. **Create a spec folder** under `tests/your-feature/`
+5. **Write specs** using `import { test, expect } from "../../src/fixtures"`
+6. **Tag tests** with `@yourFeature` for selective runs
+
+## Running in CI
+
+The config auto-detects `CI` environment:
+- Adds GitHub Actions reporter
+- Enables 1 retry on failure
+- Reports are generated but not opened
+
+```yaml
+# Example GitHub Actions step
+- run: npx playwright install --with-deps
+- run: npm test
+```
 
 ## Environment Variables
 
 | Variable | Description |
 |----------|-------------|
-| `MUZE_EMAIL` | Muze.so account email (Gmail) |
-| `GMAIL_APP_PASSWORD` | Gmail App Password for IMAP access |
-| `TEST_RECIPIENT` | Username to message (default: `4ma4caan4c`) |
-| `CHAT_PIN` | Encryption PIN for secure chats (default: `111000`) |
-
----
-
-## Flakiness Notes
-
-| Area | Risk | Mitigation |
-|------|------|-----------|
-| OTP email delay | Gmail delivery 5-30s | Polls every 5s, 60s timeout |
-| PIN input | No standard input selectors | Coordinate-based click relative to Unlock button |
-| Message send | WebSocket delivery timing | 15s assertion timeout |
-| Canvas (bonus) | Draw/zoom features may be mobile-only | Graceful skip with documentation if not available |
-| Chat encryption modal | May not appear on subsequent runs | Conditional — skips if already unlocked |
-
----
-
-## Commands
-
-```bash
-npm run test:headed   # Run with visible browser (recommended)
-npm test              # Run headless
-npm run report        # Open HTML test report
-```
-
----
-
-## Tech Stack
-
-- **Playwright Test** — TypeScript
-- **imapflow** — Gmail IMAP for automated OTP
-- **Chromium** — Desktop viewport
+| `BASE_URL` | App URL (default: `https://muze.so`) |
+| `MUZE_EMAIL` | Gmail address for OTP login |
+| `GMAIL_APP_PASSWORD` | Gmail app password for IMAP |
+| `TEST_RECIPIENT` | Username to send messages to |
+| `CHAT_PIN` | Encryption PIN for secure chats |
